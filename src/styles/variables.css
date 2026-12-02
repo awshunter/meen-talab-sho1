@@ -1,20 +1,39 @@
 :root {
-  --bg-page: #f8fafc;
-  --bg-card: #ffffff;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
+  color-scheme: dark;
 
-  --primary: #ea580c;        /* برتقالي دافئ يناسب تطبيق أكل */
-  --primary-hover: #c2410c;
-  --border: #e2e8f0;
+  /* أسطح دافئة جوّ مطعم */
+  --bg-page: #120e0b;
+  --bg-card: #1d1712;
+  --bg-elevated: #2a2018;
+  --bg-input: #18120e;
 
-  --success-bg: #dcfce7;
-  --success-text: #166534;
-  --danger-bg: #fee2e2;
-  --danger-text: #991b1b;
-  --warning-bg: #fef3c7;
-  --warning-text: #92400e;
+  /* النصوص */
+  --text-main: #fff5e9;
+  --text-muted: #c2ab94;
 
-  --radius: 10px;
-  --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  /* لون الشهية: برتقالي مشوي + أحمر طماطم */
+  --primary: #ff8a3d;
+  --primary-hover: #f97316;
+  --primary-soft: rgba(255, 138, 61, 0.15);
+  --accent: #ffc46b;
+  --gradient: linear-gradient(135deg, #ff9a44 0%, #f4452e 100%);
+
+  /* الحدود */
+  --border: rgba(255, 196, 107, 0.14);
+  --border-strong: rgba(255, 196, 107, 0.3);
+
+  /* الحالات */
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --success-text: #86efac;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --danger-text: #fca5a5;
+  --warning-bg: rgba(251, 191, 36, 0.13);
+  --warning-text: #fcd34d;
+
+  /* الهندسة */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --glow: 0 0 0 3px rgba(255, 138, 61, 0.22);
+  --font: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
 }

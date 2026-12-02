@@ -1,66 +1,141 @@
 .app-header {
-  background: var(--bg-card);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(18, 14, 11, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
-  padding: 12px 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 14px 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 }
 
 .app-nav {
   display: flex;
-  gap: 16px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .app-nav a {
-  color: var(--text-main);
-  font-weight: 500;
-  padding: 6px 10px;
-  border-radius: 6px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.app-nav a:hover {
+  background: rgba(255, 196, 107, 0.1);
+  color: #fff;
 }
 
 .app-nav a.active {
-  background: var(--primary);
+  background: var(--gradient);
   color: #fff;
-  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(244, 69, 46, 0.3);
 }
 
 .app-user-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
+  background: rgba(42, 32, 24, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 10px 7px 16px;
+}
+
+.app-user-bar strong {
+  color: var(--text-main);
 }
 
 .app-main {
-  max-width: 960px;
-  margin: 24px auto;
-  padding: 0 16px;
+  max-width: 1100px;
+  margin: 32px auto 56px;
+  padding: 0 20px;
 }
+
 .app-brand {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  color: var(--primary);
+  letter-spacing: -0.02em;
   text-decoration: none;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
 }
 
 .app-brand:hover {
-  text-decoration: none;
+  filter: brightness(1.12);
 }
 
 .btn-logout {
-  background: transparent;
+  background: rgba(248, 113, 113, 0.1);
   color: var(--danger-text);
-  border: 1px solid var(--border);
-  padding: 6px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  border-radius: 999px;
+  padding: 7px 14px;
   font-size: 0.85rem;
+  box-shadow: none;
 }
 
 .btn-logout:hover:not(:disabled) {
-  background: var(--danger-bg);
+  background: rgba(248, 113, 113, 0.2);
+  color: #fff;
+  filter: none;
+  box-shadow: none;
+}
+
+@media (max-width: 860px) {
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .app-brand {
+    width: 100%;
+  }
+
+  .app-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .app-nav a {
+    white-space: nowrap;
+  }
+
+  .app-user-bar {
+    margin-inline-start: auto;
+  }
+
+  .app-main {
+    margin: 22px auto 40px;
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-user-bar {
+    width: 100%;
+    justify-content: space-between;
+    border-radius: var(--radius-sm);
+  }
+
+  .app-user-bar span {
+    font-size: 0.8rem;
+  }
 }

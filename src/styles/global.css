@@ -4,83 +4,173 @@
   padding: 0;
 }
 
+html {
+  min-height: 100%;
+}
+
 body {
   direction: rtl;
-  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-family: var(--font);
   background-color: var(--bg-page);
+  background-image:
+    radial-gradient(900px 520px at 88% -8%, rgba(255, 138, 61, 0.13), transparent 60%),
+    radial-gradient(800px 520px at -12% 22%, rgba(244, 69, 46, 0.09), transparent 60%),
+    radial-gradient(700px 600px at 50% 115%, rgba(255, 196, 107, 0.05), transparent 60%);
+  background-attachment: fixed;
   color: var(--text-main);
-  line-height: 1.6;
+  line-height: 1.7;
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgba(255, 138, 61, 0.35);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-page);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid var(--bg-page);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 138, 61, 0.55);
 }
 
 a {
   color: var(--primary);
   text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+h1, h2, h3 {
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: Consolas, 'Courier New', monospace;
 }
 
 input,
 textarea,
 select {
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.95rem;
-  background: #fff;
+  line-height: 1.5;
+  background: var(--bg-input);
+  color: var(--text-main);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8b735d;
 }
 
 input:focus,
-textarea:focus {
-  outline: 2px solid var(--primary);
-  border-color: transparent;
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--glow);
+  background: #211810;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+select option {
+  background: var(--bg-elevated);
+  color: var(--text-main);
 }
 
 button {
   cursor: pointer;
-  padding: 9px 16px;
-  border: none;
-  border-radius: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.95rem;
-  font-weight: 600;
-  background-color: var(--primary);
+  font-weight: 700;
+  background: var(--gradient);
   color: #fff;
-  transition: background-color 0.2s;
+  box-shadow: 0 6px 18px rgba(244, 69, 46, 0.24);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease, background 0.18s ease;
 }
 
 button:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 24px rgba(244, 69, 46, 0.36);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
+  box-shadow: none;
+}
+
+.alert-error,
+.alert-success,
+.alert-warning {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  margin-bottom: 14px;
+  font-size: 0.92rem;
 }
 
 .alert-error {
   background: var(--danger-bg);
+  border-color: rgba(248, 113, 113, 0.3);
+  border-inline-start: 3px solid var(--danger-text);
   color: var(--danger-text);
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 12px;
 }
 
 .alert-success {
   background: var(--success-bg);
+  border-color: rgba(74, 222, 128, 0.3);
+  border-inline-start: 3px solid var(--success-text);
   color: var(--success-text);
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 12px;
 }
 
 .alert-warning {
   background: var(--warning-bg);
+  border-color: rgba(251, 191, 36, 0.3);
+  border-inline-start: 3px solid var(--warning-text);
   color: var(--warning-text);
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
