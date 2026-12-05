@@ -4,17 +4,21 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useOrderCountdown } from '../hooks/useOrderCountdown';
 import {
+  fetchMyOrderBill,
   fetchOrderMembers,
   leaveGroupOrder,
   lockGroupOrder,
   reopenGroupOrder,
   updateGroupOrder,
+  updateGroupOrderStatus,
 } from '../services/orderService';
 import {
   loadCartThunk,
   loadCurrentOrderThunk,
   loadMyOrdersThunk,
   removeOrderFromState,
+  selectCartSubtotalFils,
+  selectCartTotalQuantity,
   setCurrentOrder,
 } from '../store/ordersSlice';
 import '../styles/admin.css';
@@ -54,7 +58,15 @@ export default function OrderDetailsPage() {
   const error = useSelector((state) => state.orders.currentOrderError);
   const errorStatus = useSelector((state) => state.orders.currentOrderErrorStatus);
 
+  const cartQty = useSelector((state) =>
+    selectCartTotalQuantity(state, user?.id, orderId)
+  );
+  const cartSubtotalFils = useSelector((state) =>
+    selectCartSubtotalFils(state, user?.id, orderId)
+  );
+
   const [members, setMembers] = useState([]);
+  const [myBill, setMyBill] = useState(null);
   const [copyMessage, setCopyMessage] = useState('');
 
   // حالة نموذج تعديل بيانات الطلب
@@ -87,6 +99,11 @@ export default function OrderDetailsPage() {
   const [reopenServerError, setReopenServerError] = useState('');
   const [reopeningOrder, setReopeningOrder] = useState(false);
 
+  // حالة متابعة التوصيل والإلغاء (المهمة 24)
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusActionError, setStatusActionError] = useState('');
+
   const codeInputRef = useRef(null);
 
   const loadOrderData = useCallback(async () => {
@@ -99,13 +116,25 @@ export default function OrderDetailsPage() {
       return;
     }
 
+    const loadedOrder = orderAction.payload;
     dispatch(loadCartThunk({ userId: user?.id, orderId }));
+
+    if (loadedOrder?.status !== 'Cancelled') {
+      try {
+        const billRes = await fetchMyOrderBill(orderId);
+        setMyBill(billRes?.data || billRes?.bill || billRes || null);
+      } catch {
+        setMyBill(null);
+      }
+    } else {
+      setMyBill(null);
+    }
 
     try {
       const membersData = await fetchOrderMembers(orderId);
       setMembers(Array.isArray(membersData) ? membersData : membersData.members || []);
     } catch {
-      // تجاهل أخطاء قائمة المشاركين الثانوية إذا فشل طلبها
+      // تجاهل أخطاء قائمة المشاركين الثانوية
     }
   }, [dispatch, orderId, user?.id, logout, navigate]);
 
@@ -121,6 +150,8 @@ export default function OrderDetailsPage() {
   );
 
   const isTrulyOpen = activeOrder?.status === 'Open' && !isDeadlinePassed;
+  const isCancelled = activeOrder?.status === 'Cancelled';
+
   const canLeaveOrder = Boolean(
     activeOrder && !activeOrder.isOrganizer && isTrulyOpen
   );
@@ -129,6 +160,19 @@ export default function OrderDetailsPage() {
   );
   const canReopenOrder = Boolean(
     activeOrder && activeOrder.isOrganizer && activeOrder.status === 'Locked'
+  );
+
+  const canCancelOrder = Boolean(
+    activeOrder &&
+      activeOrder.isOrganizer &&
+      (activeOrder.status === 'Open' || activeOrder.status === 'Locked')
+  );
+
+  const canMarkOutForDelivery = Boolean(
+    activeOrder && activeOrder.isOrganizer && activeOrder.status === 'Confirmed'
+  );
+  const canMarkDelivered = Boolean(
+    activeOrder && activeOrder.isOrganizer && activeOrder.status === 'Out for Delivery'
   );
 
   useEffect(() => {
@@ -140,7 +184,10 @@ export default function OrderDetailsPage() {
     if (activeOrder?.status !== 'Locked') {
       setReopenFormOpen(false);
     }
-  }, [isTrulyOpen, activeOrder?.status]);
+    if (!canCancelOrder) {
+      setConfirmCancelOpen(false);
+    }
+  }, [isTrulyOpen, activeOrder?.status, canCancelOrder]);
 
   const openEditForm = () => {
     if (!activeOrder) return;
@@ -154,6 +201,7 @@ export default function OrderDetailsPage() {
     setEditServerError('');
     setEditSuccess('');
     setConfirmLockOpen(false);
+    setConfirmCancelOpen(false);
     setIsEditing(true);
   };
 
@@ -173,6 +221,7 @@ export default function OrderDetailsPage() {
     setReopenErrors({});
     setReopenServerError('');
     setEditSuccess('');
+    setConfirmCancelOpen(false);
     setReopenFormOpen(true);
   };
 
@@ -248,6 +297,7 @@ export default function OrderDetailsPage() {
       dispatch(setCurrentOrder(updatedOrder));
       setIsEditing(false);
       setEditSuccess('تم تحديث بيانات الطلب وحسابات التوصيل بنجاح.');
+      await loadOrderData();
     } catch (err) {
       if (err.status === 401) {
         await logout();
@@ -270,7 +320,6 @@ export default function OrderDetailsPage() {
     }
   };
 
-  // إغلاق مبكر للطلب (Open -> Locked)
   const handleConfirmLock = async () => {
     if (lockingOrder || !activeOrder) return;
 
@@ -283,9 +332,8 @@ export default function OrderDetailsPage() {
       const updatedOrder = res?.order || res;
       if (updatedOrder && updatedOrder.id) {
         dispatch(setCurrentOrder(updatedOrder));
-      } else {
-        await loadOrderData();
       }
+      await loadOrderData();
       setConfirmLockOpen(false);
       setEditSuccess('تم إغلاق الطلب مبكراً (Locked) وإيقاف تعديل السلال والانضمام.');
     } catch (err) {
@@ -301,7 +349,6 @@ export default function OrderDetailsPage() {
     }
   };
 
-  // إعادة فتح طلب مغلق (Locked -> Open)
   const handleConfirmReopen = async (e) => {
     e.preventDefault();
     if (reopeningOrder || !activeOrder) return;
@@ -338,9 +385,8 @@ export default function OrderDetailsPage() {
       const updatedOrder = res?.order || res;
       if (updatedOrder && updatedOrder.id) {
         dispatch(setCurrentOrder(updatedOrder));
-      } else {
-        await loadOrderData();
       }
+      await loadOrderData();
       setReopenFormOpen(false);
       setEditSuccess('تمت إعادة فتح الطلب (Open) وتحديث موعد الإغلاق والاستلام بنجاح.');
     } catch (err) {
@@ -353,6 +399,45 @@ export default function OrderDetailsPage() {
       loadOrderData();
     } finally {
       setReopeningOrder(false);
+    }
+  };
+
+  const handleStatusTransition = async (nextStatus) => {
+    if (updatingStatus || !activeOrder) return;
+
+    setUpdatingStatus(true);
+    setStatusActionError('');
+    setEditSuccess('');
+
+    try {
+      const res = await updateGroupOrderStatus(activeOrder.id, nextStatus);
+      const updatedOrder = res?.order || res;
+      if (updatedOrder && updatedOrder.id) {
+        dispatch(setCurrentOrder(updatedOrder));
+      }
+      await loadOrderData();
+      await dispatch(loadMyOrdersThunk({ role: 'all', status: '' }));
+      setConfirmCancelOpen(false);
+
+      if (nextStatus === 'Out for Delivery') {
+        setEditSuccess('تم تحديث حالة الطلب إلى: قيد التوصيل (Out for Delivery).');
+      } else if (nextStatus === 'Delivered') {
+        setEditSuccess(
+          'تم تحديث حالة الطلب إلى: تم التسليم (Delivered). (حالة الدفع تبقى مستقلة وتُسجّل يدوياً لكل مشارك).'
+        );
+      } else if (nextStatus === 'Cancelled') {
+        setEditSuccess('تم إلغاء الطلب (Cancelled). سيبقى الطلب في السجل دون أي مستحقات مالية.');
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        await logout();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setStatusActionError(err.message || 'تعذّر تحديث حالة الطلب');
+      loadOrderData();
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -443,6 +528,44 @@ export default function OrderDetailsPage() {
 
   if (!activeOrder) return null;
 
+  // قراءة الحقول الرسمية من استجابة API 24 (/api/group-orders/:orderId/bill)
+  const billObj = myBill?.data || myBill?.bill || myBill || {};
+
+  const billFoodFils = Number(
+    billObj.foodTotalFils ??
+      billObj.foodSubtotalFils ??
+      billObj.subtotalFils ??
+      cartSubtotalFils ??
+      0
+  );
+
+  const hasEmptyCart =
+    Array.isArray(billObj.items)
+      ? billObj.items.length === 0
+      : billFoodFils === 0 && cartQty === 0;
+
+  const billDeliveryFils = hasEmptyCart
+    ? 0
+    : Number(billObj.deliveryShareFils ?? 0);
+
+  const billTotalFils = Number(
+    billObj.totalFils ?? billFoodFils + billDeliveryFils
+  );
+
+  const isFinalAccount =
+    billObj.isFinal !== undefined
+      ? Boolean(billObj.isFinal)
+      : ['Confirmed', 'Out for Delivery', 'Delivered'].includes(activeOrder.status);
+
+  const isBillPaid = Boolean(billObj.paid);
+  const billPaidAt = billObj.paidAt || null;
+
+  const paymentStatusLabel = isBillPaid
+    ? 'مدفوع (Paid)'
+    : billTotalFils === 0
+    ? 'لا يوجد مبلغ مستحق (0.000 دينار)'
+    : 'غير مدفوع (Unpaid)';
+
   return (
     <div className="admin-page">
       <div className="restaurant-header">
@@ -466,7 +589,7 @@ export default function OrderDetailsPage() {
             تحديث البيانات
           </button>
 
-          {activeOrder.isOrganizer && (
+          {activeOrder.isOrganizer && !isCancelled && (
             <button
               type="button"
               onClick={isEditing ? () => setIsEditing(false) : openEditForm}
@@ -483,9 +606,10 @@ export default function OrderDetailsPage() {
               onClick={() => {
                 setLockError('');
                 setIsEditing(false);
+                setConfirmCancelOpen(false);
                 setConfirmLockOpen((prev) => !prev);
               }}
-              disabled={lockingOrder}
+              disabled={lockingOrder || updatingStatus}
             >
               إغلاق مبكر للطلب
             </button>
@@ -495,9 +619,46 @@ export default function OrderDetailsPage() {
             <button
               type="button"
               onClick={reopenFormOpen ? () => setReopenFormOpen(false) : openReopenForm}
-              disabled={reopeningOrder}
+              disabled={reopeningOrder || updatingStatus}
             >
               {reopenFormOpen ? 'إلغاء إعادة الفتح' : 'إعادة فتح الطلب'}
+            </button>
+          )}
+
+          {canMarkOutForDelivery && (
+            <button
+              type="button"
+              onClick={() => handleStatusTransition('Out for Delivery')}
+              disabled={updatingStatus}
+            >
+              {updatingStatus ? 'جاري التحديث...' : 'بدء التوصيل (Out for Delivery)'}
+            </button>
+          )}
+
+          {canMarkDelivered && (
+            <button
+              type="button"
+              onClick={() => handleStatusTransition('Delivered')}
+              disabled={updatingStatus}
+            >
+              {updatingStatus ? 'جاري التحديث...' : 'تم التسليم (Delivered)'}
+            </button>
+          )}
+
+          {canCancelOrder && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setStatusActionError('');
+                setIsEditing(false);
+                setConfirmLockOpen(false);
+                setReopenFormOpen(false);
+                setConfirmCancelOpen((prev) => !prev);
+              }}
+              disabled={updatingStatus}
+            >
+              إلغاء الطلب
             </button>
           )}
 
@@ -517,6 +678,65 @@ export default function OrderDetailsPage() {
         </div>
       </div>
 
+      {/* تنبيه عند إلغاء الطلب (المهمة 24) */}
+      {isCancelled && (
+        <section
+          className="admin-card"
+          style={{ border: '1px solid var(--danger-text)' }}
+        >
+          <h2>هذا الطلب ملغي (Cancelled)</h2>
+          <p role="alert" className="alert-error" style={{ margin: 0 }}>
+            تم إلغاء هذا الطلب الجماعي من قِبل المنظّم. يبقى الطلب محفوظاً في السجل
+            للاطلاع فقط، ولا يُسمح بأي تعديل أو تحصيل مبالغ مالية عليه.
+          </p>
+        </section>
+      )}
+
+      {/* مربع تأكيد إلغاء الطلب للمنظّم (المهمة 24) */}
+      {canCancelOrder && confirmCancelOpen && (
+        <section
+          className="admin-card"
+          style={{ border: '1px solid var(--danger-text)' }}
+        >
+          <h2>تأكيد إلغاء الطلب نهائياً</h2>
+          <p role="alert" className="alert-error">
+            تحذير: إلغاء الطلب «{activeOrder.title}» سيحوّل حالته إلى{' '}
+            <strong>Cancelled</strong> بشكل نهائي. سيبقى الطلب في السجل، ولن يُسمح
+            بعدها بأي تعديل أو تأكيد أو تحصيل مبالغ من المشاركين.
+          </p>
+
+          {statusActionError && (
+            <p role="alert" className="alert-error">
+              {statusActionError}
+            </p>
+          )}
+
+          <div className="restaurant-actions">
+            <button
+              type="button"
+              onClick={() => handleStatusTransition('Cancelled')}
+              disabled={updatingStatus}
+            >
+              {updatingStatus ? 'جاري الإلغاء...' : 'نعم، تأكيد إلغاء الطلب'}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setConfirmCancelOpen(false)}
+              disabled={updatingStatus}
+            >
+              تراجع
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!confirmCancelOpen && statusActionError && (
+        <p role="alert" className="alert-error">
+          {statusActionError}
+        </p>
+      )}
+
       {/* مربع تأكيد الإغلاق المبكر للمنظّم */}
       {canLockOrder && confirmLockOpen && (
         <section
@@ -526,8 +746,7 @@ export default function OrderDetailsPage() {
           <h2>تأكيد الإغلاق المبكر للطلب (Locked)</h2>
           <p role="alert" className="alert-error">
             عند إغلاق الطلب مبكراً، ستتحول حالته إلى <strong>Locked</strong> وسيتم منع:
-            تعديل السلال، الانضمام الجديد، مغادرة الطلب، وتعديل بيانات الطلب. (يمكنك
-            إعادة فتحه لاحقاً بموعد إغلاق جديد طالما لم يتم تأكيده).
+            تعديل السلال، الانضمام الجديد، مغادرة الطلب، وتعديل بيانات الطلب.
           </p>
 
           {lockError && (
@@ -560,10 +779,6 @@ export default function OrderDetailsPage() {
       {canReopenOrder && reopenFormOpen && (
         <section className="admin-card">
           <h2>إعادة فتح الطلب (تحديد موعد إغلاق جديد في المستقبل)</h2>
-          <p className="admin-hint">
-            لإعادة فتح الطلب من حالة <strong>Locked</strong> إلى <strong>Open</strong>،
-            حدد وقت إغلاق جديداً في المستقبل وتأكّد أن وقت الاستلام المتوقع يبقى بعده:
-          </p>
 
           {reopenServerError && (
             <p role="alert" className="alert-error">
@@ -638,8 +853,7 @@ export default function OrderDetailsPage() {
           <h2>تأكيد مغادرة الطلب</h2>
           <p role="alert" className="alert-error">
             تنبيه: مغادرة هذا الطلب المفتوح ستؤدي إلى <strong>حذف سلتك بالكامل</strong>{' '}
-            وإزالة عضويتك من الطلب «{activeOrder.title}». يمكنك الانضمام مجدداً لاحقاً برمز
-            الانضمام طالما الطلب مفتوح.
+            وإزالة عضويتك من الطلب «{activeOrder.title}».
           </p>
 
           {leaveError && (
@@ -826,6 +1040,98 @@ export default function OrderDetailsPage() {
         </section>
       )}
 
+      {/* بطاقة الحساب الشخصي وتوزيع التوصيل (API 24) */}
+      <section className="admin-card">
+        <div className="restaurant-header">
+          <h2>حسابي الشخصي وتوزيع التوصيل</h2>
+          <span className={!isCancelled && isFinalAccount ? 'badge-open' : 'badge-closed'}>
+            {isCancelled
+              ? 'طلب ملغي — لا توجد فاتورة مستحقة'
+              : isFinalAccount
+              ? 'حساب نهائي (مثبّت بعد التأكيد)'
+              : 'حساب تقديري (قبل التأكيد)'}
+          </span>
+        </div>
+
+        {isCancelled ? (
+          <p role="alert" className="alert-error" style={{ marginBottom: 0 }}>
+            تم إلغاء هذا الطلب الجماعي، لذلك لا توجد أي فاتورة مستحقة للدفع أو التحصيل.
+          </p>
+        ) : (
+          <>
+            <ul className="admin-list">
+              <li className="restaurant-item">
+                <strong>مجموع الطعام (سلتي):</strong> {formatJod(billFoodFils)}
+              </li>
+              <li className="restaurant-item">
+                <strong>حصتي من رسوم التوصيل:</strong> {formatJod(billDeliveryFils)}{' '}
+                {hasEmptyCart && (
+                  <span className="admin-hint">
+                    (سلّتك فارغة، لذلك حصتك من التوصيل 0.000 دينار)
+                  </span>
+                )}
+              </li>
+              <li className="restaurant-item">
+                <strong>الإجمالي المطلوب مني:</strong>{' '}
+                <span style={{ fontSize: '1.08rem', fontWeight: 700 }}>
+                  {formatJod(billTotalFils)}
+                </span>
+              </li>
+              <li className="restaurant-item">
+                <strong>نوع الحساب:</strong>{' '}
+                {isFinalAccount
+                  ? 'نهائي — تم تأكيد الطلب وتثبيت الحصص'
+                  : 'تقديري — يتغيّر تلقائياً إذا أضاف أو حذف المشاركون منتجات قبل التأكيد'}
+              </li>
+              <li className="restaurant-item">
+                <strong>حالة الدفع:</strong> {paymentStatusLabel}
+                {isBillPaid && billPaidAt && (
+                  <span className="admin-hint">
+                    {' '}
+                    · وقت الدفع (paidAt): <strong>{formatDateTime(billPaidAt)}</strong>
+                  </span>
+                )}
+                {activeOrder.status === 'Delivered' && !isBillPaid && (
+                  <span className="admin-hint">
+                    {' '}
+                    — (وصول الطلب لا يعني الدفع التلقائي؛ يُسجّل التحصيل يدوياً)
+                  </span>
+                )}
+              </li>
+            </ul>
+
+            <div
+              style={{
+                marginTop: '12px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: 'var(--bg-secondary, rgba(255,255,255,0.03))',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <p className="admin-hint" style={{ margin: '0 0 6px 0' }}>
+                <strong>قاعدة توزيع رسوم التوصيل ({formatJod(activeOrder.deliveryFeeFils)}):</strong>
+              </p>
+              <ul className="admin-list" style={{ margin: 0 }}>
+                <li className="admin-hint">
+                  • تُقسّم رسوم التوصيل بالتساوي فقط على المشاركين ذوي{' '}
+                  <strong>السلال غير الفارغة</strong> (عددهم حالياً:{' '}
+                  {activeOrder.orderingMemberCount} مشارك)، ويخضع المنظّم لنفس القاعدة تماماً.
+                </li>
+                <li className="admin-hint">
+                  • أي مشارك سلته فارغة لا يتحمّل أي رسوم توصيل (<strong>0.000 دينار</strong>).
+                </li>
+                <li className="admin-hint">
+                  • عند وجود باقي قسمة بالفلس (مثلاً 1.000 دينار على 3 سلال: 0.334 + 0.333 +
+                  0.333)، يُضاف الفلس الإضافي للأسبق انضماماً للطلب، وعند التعادل يُستخدم{' '}
+                  <code>userId</code>.
+                </li>
+              </ul>
+            </div>
+          </>
+        )}
+      </section>
+
       {/* بطاقة مشاركة رمز الانضمام */}
       <section className="admin-card">
         <h2>رمز الانضمام للطلب</h2>
@@ -884,7 +1190,7 @@ export default function OrderDetailsPage() {
             <strong>وقت الاستلام المتوقع:</strong> {formatDateTime(activeOrder.expectedAt)}
           </li>
           <li className="restaurant-item">
-            <strong>رسوم التوصيل:</strong> {formatJod(activeOrder.deliveryFeeFils)}
+            <strong>رسوم التوصيل الكلية:</strong> {formatJod(activeOrder.deliveryFeeFils)}
           </li>
           <li className="restaurant-item">
             <strong>إجمالي المشاركين في الجروب:</strong> {activeOrder.memberCount}

@@ -128,3 +128,60 @@ export async function confirmGroupOrder(orderId) {
     method: 'POST',
   });
 }
+
+// API 24: جلب الحساب الشخصي للمستخدم في الطلب
+// API 24: جلب الحساب الشخصي للمستخدم في الطلب
+export async function fetchMyOrderBill(orderId, signal) {
+  return apiRequest(`/api/group-orders/${orderId}/bill`, { signal });
+}
+// API 22: تحديث حالة الطلب للمنظّم (Out for Delivery / Delivered / Cancelled)
+export async function updateGroupOrderStatus(orderId, status) {
+  const slugMap = {
+    'Out for Delivery': 'out-for-delivery',
+    Delivered: 'deliver',
+    Cancelled: 'cancel',
+  };
+  const actionSlug = slugMap[status];
+
+  const attempts = [
+    {
+      path: `/api/group-orders/${orderId}/status`,
+      options: { method: 'PATCH', body: JSON.stringify({ status }) },
+    },
+    {
+      path: `/api/group-orders/${orderId}/status`,
+      options: { method: 'POST', body: JSON.stringify({ status }) },
+    },
+    ...(actionSlug
+      ? [
+          {
+            path: `/api/group-orders/${orderId}/${actionSlug}`,
+            options: { method: 'POST' },
+          },
+        ]
+      : []),
+  ];
+
+  let lastError;
+  for (const attempt of attempts) {
+    try {
+      return await apiRequest(attempt.path, attempt.options);
+    } catch (err) {
+      lastError = err;
+      const isRouteMismatch =
+        err.status === 404 ||
+        err.status === 405 ||
+        (err.message && err.message.includes('المسار أو Method غير مدعوم'));
+      if (!isRouteMismatch) throw err;
+    }
+  }
+  throw lastError;
+}
+
+// API 25: تسجيل أو تصحيح الدفع اليدوي لمشارك بعد Confirmed
+export async function updateMemberPaymentStatus(orderId, memberUserId, paid) {
+  return apiRequest(`/api/group-orders/${orderId}/members/${memberUserId}/payment`, {
+    method: 'PATCH',
+    body: JSON.stringify({ paid: Boolean(paid) }),
+  });
+}
