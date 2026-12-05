@@ -1,10 +1,37 @@
-import React from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { loadCartThunk, selectCartTotalQuantity } from '../store/ordersSlice';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { orderId: routeOrderId } = useParams();
+
+  const activeOrderId = useSelector((state) => {
+    if (routeOrderId) return routeOrderId;
+    if (state.orders.currentOrder?.id) return state.orders.currentOrder.id;
+
+    // Fallback بعد الـ Refresh: اختر أول طلب مفتوح أو أول طلب في القائمة
+    const list = state.orders.ordersList;
+    if (Array.isArray(list) && list.length > 0) {
+      const openOrder = list.find((o) => o.status === 'Open');
+      return (openOrder || list[0]).id;
+    }
+    return null;
+  });
+
+  const cartBadgeCount = useSelector((state) =>
+    activeOrderId ? selectCartTotalQuantity(state, user?.id, activeOrderId) : 0
+  );
+
+  useEffect(() => {
+    if (user?.id && activeOrderId) {
+      dispatch(loadCartThunk({ userId: user.id, orderId: activeOrderId }));
+    }
+  }, [dispatch, user?.id, activeOrderId]);
 
   const handleLogout = async () => {
     const { logoutWarning } = await logout();
@@ -29,6 +56,11 @@ export default function Layout() {
           <NavLink to="/profile">حسابي</NavLink>
           {user?.role === 'admin' && (
             <NavLink to="/admin/restaurants">إدارة المطاعم</NavLink>
+          )}
+          {activeOrderId && (
+            <NavLink to={`/orders/${activeOrderId}/cart`} className="badge-open">
+              سلة الطلب ({cartBadgeCount})
+            </NavLink>
           )}
         </nav>
 

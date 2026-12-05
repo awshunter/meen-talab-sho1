@@ -1,13 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useOrderCountdown } from '../hooks/useOrderCountdown';
 import {
-  fetchGroupOrderById,
   fetchOrderMembers,
+  leaveGroupOrder,
+  lockGroupOrder,
+  reopenGroupOrder,
   updateGroupOrder,
-  addCartItem,
 } from '../services/orderService';
-import { fetchRestaurantItems } from '../services/restaurantService';
+import {
+  loadCartThunk,
+  loadCurrentOrderThunk,
+  loadMyOrdersThunk,
+  removeOrderFromState,
+  setCurrentOrder,
+} from '../store/ordersSlice';
 import '../styles/admin.css';
 
 function formatJod(fils) {
@@ -36,18 +45,19 @@ function toLocalDateTimeInput(isoString) {
 
 export default function OrderDetailsPage() {
   const { orderId } = useParams();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-  const [order, setOrder] = useState(null);
+  const order = useSelector((state) => state.orders.currentOrder);
+  const loading = useSelector((state) => state.orders.currentOrderLoading);
+  const error = useSelector((state) => state.orders.currentOrderError);
+  const errorStatus = useSelector((state) => state.orders.currentOrderErrorStatus);
+
   const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [errorStatus, setErrorStatus] = useState(null);
   const [copyMessage, setCopyMessage] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
 
-  // حالة نموذج التعديل (المهمة 15)
+  // حالة نموذج تعديل بيانات الطلب
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editClosesAt, setEditClosesAt] = useState('');
@@ -60,103 +70,110 @@ export default function OrderDetailsPage() {
   const [editSuccess, setEditSuccess] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // حالة إضافة منتج إلى السلة (المهمة 16)
-  const [menuItems, setMenuItems] = useState([]);
-  const [menuLoading, setMenuLoading] = useState(false);
-  const [menuError, setMenuError] = useState('');
-  const [cartProductId, setCartProductId] = useState('');
-  const [cartQuantity, setCartQuantity] = useState('1');
-  const [cartNote, setCartNote] = useState('');
-  const [cartErrors, setCartErrors] = useState({});
-  const [cartServerError, setCartServerError] = useState('');
-  const [cartSuccess, setCartSuccess] = useState('');
-  const [addingToCart, setAddingToCart] = useState(false);
+  // حالة مغادرة الطلب (المهمة 19)
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [leavingOrder, setLeavingOrder] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+
+  // حالة الإغلاق المبكر وإعادة الفتح (المهمة 21)
+  const [confirmLockOpen, setConfirmLockOpen] = useState(false);
+  const [lockingOrder, setLockingOrder] = useState(false);
+  const [lockError, setLockError] = useState('');
+
+  const [reopenFormOpen, setReopenFormOpen] = useState(false);
+  const [reopenClosesAt, setReopenClosesAt] = useState('');
+  const [reopenExpectedAt, setReopenExpectedAt] = useState('');
+  const [reopenErrors, setReopenErrors] = useState({});
+  const [reopenServerError, setReopenServerError] = useState('');
+  const [reopeningOrder, setReopeningOrder] = useState(false);
 
   const codeInputRef = useRef(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
-    const loadOrderData = async () => {
-      setLoading(true);
-      setError('');
-      setErrorStatus(null);
-
-      try {
-        const [orderData, membersData] = await Promise.all([
-          fetchGroupOrderById(orderId, controller.signal),
-          fetchOrderMembers(orderId, controller.signal),
-        ]);
-        if (!isActive) return;
-
-        setOrder(orderData.order || orderData);
-        setMembers(Array.isArray(membersData) ? membersData : membersData.members || []);
-      } catch (err) {
-        if (!isActive || err.name === 'AbortError') return;
-        if (err.status === 401) {
-          await logout();
-          navigate('/login', { replace: true });
-          return;
-        }
-        setErrorStatus(err.status || null);
-        setError(err.message || 'تعذّر تحميل تفاصيل الطلب');
-      } finally {
-        if (isActive) setLoading(false);
+  const loadOrderData = useCallback(async () => {
+    const orderAction = await dispatch(loadCurrentOrderThunk(orderId));
+    if (loadCurrentOrderThunk.rejected.match(orderAction)) {
+      if (orderAction.payload?.status === 401) {
+        await logout();
+        navigate('/login', { replace: true });
       }
-    };
+      return;
+    }
 
-    loadOrderData();
+    dispatch(loadCartThunk({ userId: user?.id, orderId }));
 
-    return () => {
-      isActive = false;
-      controller.abort();
-    };
-  }, [orderId, reloadKey, logout, navigate]);
+    try {
+      const membersData = await fetchOrderMembers(orderId);
+      setMembers(Array.isArray(membersData) ? membersData : membersData.members || []);
+    } catch {
+      // تجاهل أخطاء قائمة المشاركين الثانوية إذا فشل طلبها
+    }
+  }, [dispatch, orderId, user?.id, logout, navigate]);
 
-  // قائمة مطعم الطلب — تُستخدم لإضافة منتجات إلى السلة (المهمة 16)
   useEffect(() => {
-    if (!order?.restaurantId) return;
+    loadOrderData();
+  }, [loadOrderData]);
 
-    const controller = new AbortController();
-    let isActive = true;
-    setMenuLoading(true);
-    setMenuError('');
+  const activeOrder = order?.id === orderId ? order : null;
 
-    fetchRestaurantItems(order.restaurantId, controller.signal)
-      .then((data) => {
-        if (!isActive) return;
-        const items = Array.isArray(data) ? data : data.items || [];
-        const available = items.filter((item) => item.available);
-        setMenuItems(available);
-        setCartProductId((current) => current || available[0]?.id || '');
-      })
-      .catch((err) => {
-        if (!isActive || err.name === 'AbortError') return;
-        setMenuError(err.message || 'تعذّر تحميل قائمة المطعم');
-      })
-      .finally(() => {
-        if (isActive) setMenuLoading(false);
-      });
+  const { isDeadlinePassed, remainingText } = useOrderCountdown(
+    activeOrder,
+    loadOrderData
+  );
 
-    return () => {
-      isActive = false;
-      controller.abort();
-    };
-  }, [order?.restaurantId]);
+  const isTrulyOpen = activeOrder?.status === 'Open' && !isDeadlinePassed;
+  const canLeaveOrder = Boolean(
+    activeOrder && !activeOrder.isOrganizer && isTrulyOpen
+  );
+  const canLockOrder = Boolean(
+    activeOrder && activeOrder.isOrganizer && isTrulyOpen
+  );
+  const canReopenOrder = Boolean(
+    activeOrder && activeOrder.isOrganizer && activeOrder.status === 'Locked'
+  );
+
+  useEffect(() => {
+    if (!isTrulyOpen) {
+      setConfirmLeaveOpen(false);
+      setIsEditing(false);
+      setConfirmLockOpen(false);
+    }
+    if (activeOrder?.status !== 'Locked') {
+      setReopenFormOpen(false);
+    }
+  }, [isTrulyOpen, activeOrder?.status]);
 
   const openEditForm = () => {
-    if (!order) return;
-    setEditTitle(order.title || '');
-    setEditClosesAt(toLocalDateTimeInput(order.closesAt));
-    setEditExpectedAt(toLocalDateTimeInput(order.expectedAt));
-    setEditPickupLocation(order.pickupLocation || '');
-    setEditDeliveryFeeJod(String((Number(order.deliveryFeeFils || 0) / 1000).toFixed(3)));
-    setEditNote(order.note || '');
+    if (!activeOrder) return;
+    setEditTitle(activeOrder.title || '');
+    setEditClosesAt(toLocalDateTimeInput(activeOrder.closesAt));
+    setEditExpectedAt(toLocalDateTimeInput(activeOrder.expectedAt));
+    setEditPickupLocation(activeOrder.pickupLocation || '');
+    setEditDeliveryFeeJod(String((Number(activeOrder.deliveryFeeFils || 0) / 1000).toFixed(3)));
+    setEditNote(activeOrder.note || '');
     setEditErrors({});
     setEditServerError('');
     setEditSuccess('');
+    setConfirmLockOpen(false);
     setIsEditing(true);
+  };
+
+  const openReopenForm = () => {
+    if (!activeOrder) return;
+    const defaultClose = new Date(Date.now() + 30 * 60 * 1000);
+    const existingExpectedMs = activeOrder.expectedAt
+      ? new Date(activeOrder.expectedAt).getTime()
+      : NaN;
+    const defaultExpected =
+      !Number.isNaN(existingExpectedMs) && existingExpectedMs > defaultClose.getTime()
+        ? new Date(existingExpectedMs)
+        : new Date(defaultClose.getTime() + 60 * 60 * 1000);
+
+    setReopenClosesAt(toLocalDateTimeInput(defaultClose.toISOString()));
+    setReopenExpectedAt(toLocalDateTimeInput(defaultExpected.toISOString()));
+    setReopenErrors({});
+    setReopenServerError('');
+    setEditSuccess('');
+    setReopenFormOpen(true);
   };
 
   const validateEditForm = () => {
@@ -204,7 +221,7 @@ export default function OrderDetailsPage() {
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    if (savingEdit || !order) return;
+    if (savingEdit || !activeOrder) return;
 
     const validationErrors = validateEditForm();
     if (Object.keys(validationErrors).length > 0) {
@@ -226,9 +243,9 @@ export default function OrderDetailsPage() {
         note: editNote.trim(),
       };
 
-      const updated = await updateGroupOrder(order.id, payload);
+      const updated = await updateGroupOrder(activeOrder.id, payload);
       const updatedOrder = updated.order || updated;
-      setOrder(updatedOrder);
+      dispatch(setCurrentOrder(updatedOrder));
       setIsEditing(false);
       setEditSuccess('تم تحديث بيانات الطلب وحسابات التوصيل بنجاح.');
     } catch (err) {
@@ -240,8 +257,9 @@ export default function OrderDetailsPage() {
 
       if (err.status === 409 || err.code === 'ORDER_NOT_OPEN') {
         setEditServerError(
-          'تعذّر التعديل: الطلب لم يعد في حالة Open (مغلق أو مؤكد أو ملغي). حدّث بيانات الطلب للاطلاع على الحالة الحالية.'
+          'تعذّر التعديل: الطلب لم يعد في حالة Open (انتهت مهلة الإغلاق أو أُغلق الطلب). حدّث بيانات الطلب للاطلاع على الحالة الحالية.'
         );
+        loadOrderData();
       } else if (err.status === 403 || err.code === 'FORBIDDEN') {
         setEditServerError('غير مسموح: تعديل بيانات الطلب متاح لمنظّم الطلب فقط.');
       } else {
@@ -252,38 +270,105 @@ export default function OrderDetailsPage() {
     }
   };
 
-  const handleAddToCart = async (e) => {
+  // إغلاق مبكر للطلب (Open -> Locked)
+  const handleConfirmLock = async () => {
+    if (lockingOrder || !activeOrder) return;
+
+    setLockingOrder(true);
+    setLockError('');
+    setEditSuccess('');
+
+    try {
+      const res = await lockGroupOrder(activeOrder.id);
+      const updatedOrder = res?.order || res;
+      if (updatedOrder && updatedOrder.id) {
+        dispatch(setCurrentOrder(updatedOrder));
+      } else {
+        await loadOrderData();
+      }
+      setConfirmLockOpen(false);
+      setEditSuccess('تم إغلاق الطلب مبكراً (Locked) وإيقاف تعديل السلال والانضمام.');
+    } catch (err) {
+      if (err.status === 401) {
+        await logout();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setLockError(err.message || 'تعذّر إغلاق الطلب مبكراً');
+      loadOrderData();
+    } finally {
+      setLockingOrder(false);
+    }
+  };
+
+  // إعادة فتح طلب مغلق (Locked -> Open)
+  const handleConfirmReopen = async (e) => {
     e.preventDefault();
-    if (addingToCart || !order) return;
+    if (reopeningOrder || !activeOrder) return;
 
     const errs = {};
-    if (!cartProductId) errs.productId = 'اختر منتجاً من القائمة';
+    const now = Date.now();
+    const closesTime = reopenClosesAt ? new Date(reopenClosesAt).getTime() : NaN;
+    const expectedTime = reopenExpectedAt ? new Date(reopenExpectedAt).getTime() : NaN;
 
-    const quantity = Number(cartQuantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-      errs.quantity = 'الكمية يجب أن تكون عدداً صحيحاً من 1 إلى 10';
+    if (Number.isNaN(closesTime) || closesTime <= now) {
+      errs.closesAt = 'لا يمكن استخدام وقت إغلاق قديم؛ اختر موعداً جديداً في المستقبل.';
     }
 
-    const note = cartNote.trim();
-    if (note.length > 200) errs.note = 'الملاحظة يجب ألا تتجاوز 200 حرف';
+    if (Number.isNaN(expectedTime) || (!Number.isNaN(closesTime) && expectedTime <= closesTime)) {
+      errs.expectedAt = 'وقت الاستلام المتوقع يجب أن يكون بعد وقت الإغلاق الجديد.';
+    }
 
     if (Object.keys(errs).length > 0) {
-      setCartErrors(errs);
+      setReopenErrors(errs);
       return;
     }
 
-    setAddingToCart(true);
-    setCartErrors({});
-    setCartServerError('');
-    setCartSuccess('');
+    setReopeningOrder(true);
+    setReopenServerError('');
+    setEditSuccess('');
 
     try {
-      await addCartItem(order.id, { productId: cartProductId, quantity, note });
-      const fresh = await fetchGroupOrderById(order.id);
-      setOrder(fresh.order || fresh);
-      setCartNote('');
-      setCartQuantity('1');
-      setCartSuccess('تمت إضافة المنتج إلى سلتك وتحديث العدّاد.');
+      const payload = {
+        closesAt: new Date(reopenClosesAt).toISOString(),
+        expectedAt: new Date(reopenExpectedAt).toISOString(),
+      };
+
+      const res = await reopenGroupOrder(activeOrder.id, payload);
+      const updatedOrder = res?.order || res;
+      if (updatedOrder && updatedOrder.id) {
+        dispatch(setCurrentOrder(updatedOrder));
+      } else {
+        await loadOrderData();
+      }
+      setReopenFormOpen(false);
+      setEditSuccess('تمت إعادة فتح الطلب (Open) وتحديث موعد الإغلاق والاستلام بنجاح.');
+    } catch (err) {
+      if (err.status === 401) {
+        await logout();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setReopenServerError(err.message || 'تعذّر إعادة فتح الطلب');
+      loadOrderData();
+    } finally {
+      setReopeningOrder(false);
+    }
+  };
+
+  const handleConfirmLeave = async () => {
+    if (leavingOrder || !activeOrder) return;
+
+    setLeavingOrder(true);
+    setLeaveError('');
+
+    try {
+      await leaveGroupOrder(activeOrder.id);
+
+      dispatch(removeOrderFromState({ userId: user?.id, orderId: activeOrder.id }));
+      await dispatch(loadMyOrdersThunk({ role: 'all', status: '' }));
+
+      navigate('/orders', { replace: true });
     } catch (err) {
       if (err.status === 401) {
         await logout();
@@ -291,37 +376,34 @@ export default function OrderDetailsPage() {
         return;
       }
 
-      if (
-        err.status === 409 ||
-        ['ORDER_NOT_OPEN', 'PRODUCT_UNAVAILABLE', 'RESTAURANT_CLOSED'].includes(err.code)
-      ) {
-        setCartServerError(
-          'تعذّر الإضافة: الطلب مغلق أو المنتج/المطعم غير متاح حالياً. حدّث بيانات الطلب.'
+      if (err.status === 409 || err.code === 'ORDER_NOT_OPEN') {
+        setLeaveError(
+          'تعذّر المغادرة: الطلب لم يعد مفتوحاً (انتهت المهلة أو أُغلق الطلب).'
         );
-      } else if (
-        err.status === 422 ||
-        ['INVALID_QUANTITY', 'INVALID_PRODUCT'].includes(err.code)
-      ) {
-        setCartServerError(err.message || 'تحقق من المنتج والكمية (1–10) والملاحظة (200 حرف).');
+        loadOrderData();
+      } else if (err.status === 403 || err.code === 'ORGANIZER_CANNOT_LEAVE') {
+        setLeaveError(
+          'منظّم الطلب لا يستطيع مغادرة الطلب؛ يمكنك إلغاء الطلب بدلاً من ذلك.'
+        );
       } else {
-        setCartServerError(err.message || 'تعذّر إضافة المنتج إلى السلة');
+        setLeaveError(err.message || 'تعذّر مغادرة الطلب');
       }
     } finally {
-      setAddingToCart(false);
+      setLeavingOrder(false);
     }
   };
 
   const handleCopyCode = async () => {
-    if (!order?.joinCode) return;
+    if (!activeOrder?.joinCode) return;
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
-        await navigator.clipboard.writeText(order.joinCode);
+        await navigator.clipboard.writeText(activeOrder.joinCode);
         setCopyMessage('تم نسخ رمز الانضمام بنجاح');
         setTimeout(() => setCopyMessage(''), 2500);
         return;
       } catch {
-        // ننتقل للتحديد اليدوي إذا فشل النسخ التلقائي
+        // التحديد اليدوي
       }
     }
 
@@ -332,9 +414,9 @@ export default function OrderDetailsPage() {
     }
   };
 
-  if (loading) return <p>جاري تحميل تفاصيل الطلب...</p>;
+  if (loading && !activeOrder) return <p>جاري تحميل تفاصيل الطلب...</p>;
 
-  if (error) {
+  if (error && !activeOrder) {
     return (
       <div className="admin-page">
         <section className="admin-card">
@@ -349,7 +431,7 @@ export default function OrderDetailsPage() {
             {error}
           </p>
           <div className="restaurant-actions">
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)}>
+            <button type="button" onClick={loadOrderData}>
               إعادة المحاولة
             </button>
             <Link to="/orders">العودة إلى طلباتي</Link>
@@ -359,46 +441,238 @@ export default function OrderDetailsPage() {
     );
   }
 
-  if (!order) return null;
+  if (!activeOrder) return null;
 
   return (
     <div className="admin-page">
       <div className="restaurant-header">
         <div>
           <Link to="/orders">← العودة إلى طلباتي</Link>
-          <h1>{order.title}</h1>
+          <h1>{activeOrder.title}</h1>
           <p className="admin-hint">
-            المطعم: <strong>{order.restaurantName}</strong> (ثابت — لا يمكن تغييره)
+            المطعم: <strong>{activeOrder.restaurantName}</strong> (ثابت — لا يمكن تغييره)
           </p>
         </div>
 
         <div className="restaurant-actions" style={{ marginTop: 0 }}>
-          <span className={order.status === 'Open' ? 'badge-open' : 'badge-closed'}>
-            {order.status}
+          <span className={isTrulyOpen ? 'badge-open' : 'badge-closed'}>
+            {activeOrder.status}
           </span>
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => setReloadKey((k) => k + 1)}
+            onClick={loadOrderData}
           >
             تحديث البيانات
           </button>
-          {order.isOrganizer && (
+
+          {activeOrder.isOrganizer && (
             <button
               type="button"
               onClick={isEditing ? () => setIsEditing(false) : openEditForm}
-              disabled={order.status !== 'Open' && !isEditing}
-              title={
-                order.status !== 'Open'
-                  ? 'التعديل متاح فقط عندما تكون حالة الطلب Open'
-                  : 'تعديل بيانات الطلب'
-              }
+              disabled={!isTrulyOpen && !isEditing}
             >
               {isEditing ? 'إغلاق نموذج التعديل' : 'تعديل بيانات الطلب'}
             </button>
           )}
+
+          {canLockOrder && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setLockError('');
+                setIsEditing(false);
+                setConfirmLockOpen((prev) => !prev);
+              }}
+              disabled={lockingOrder}
+            >
+              إغلاق مبكر للطلب
+            </button>
+          )}
+
+          {canReopenOrder && (
+            <button
+              type="button"
+              onClick={reopenFormOpen ? () => setReopenFormOpen(false) : openReopenForm}
+              disabled={reopeningOrder}
+            >
+              {reopenFormOpen ? 'إلغاء إعادة الفتح' : 'إعادة فتح الطلب'}
+            </button>
+          )}
+
+          {canLeaveOrder && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setLeaveError('');
+                setConfirmLeaveOpen((prev) => !prev);
+              }}
+              disabled={leavingOrder}
+            >
+              مغادرة الطلب
+            </button>
+          )}
         </div>
       </div>
+
+      {/* مربع تأكيد الإغلاق المبكر للمنظّم */}
+      {canLockOrder && confirmLockOpen && (
+        <section
+          className="admin-card"
+          style={{ border: '1px solid var(--danger-text)' }}
+        >
+          <h2>تأكيد الإغلاق المبكر للطلب (Locked)</h2>
+          <p role="alert" className="alert-error">
+            عند إغلاق الطلب مبكراً، ستتحول حالته إلى <strong>Locked</strong> وسيتم منع:
+            تعديل السلال، الانضمام الجديد، مغادرة الطلب، وتعديل بيانات الطلب. (يمكنك
+            إعادة فتحه لاحقاً بموعد إغلاق جديد طالما لم يتم تأكيده).
+          </p>
+
+          {lockError && (
+            <p role="alert" className="alert-error">
+              {lockError}
+            </p>
+          )}
+
+          <div className="restaurant-actions">
+            <button
+              type="button"
+              onClick={handleConfirmLock}
+              disabled={lockingOrder}
+            >
+              {lockingOrder ? 'جاري الإغلاق...' : 'تأكيد الإغلاق المبكر'}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setConfirmLockOpen(false)}
+              disabled={lockingOrder}
+            >
+              تراجع
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* نموذج إعادة فتح طلب مغلق (Locked -> Open) */}
+      {canReopenOrder && reopenFormOpen && (
+        <section className="admin-card">
+          <h2>إعادة فتح الطلب (تحديد موعد إغلاق جديد في المستقبل)</h2>
+          <p className="admin-hint">
+            لإعادة فتح الطلب من حالة <strong>Locked</strong> إلى <strong>Open</strong>،
+            حدد وقت إغلاق جديداً في المستقبل وتأكّد أن وقت الاستلام المتوقع يبقى بعده:
+          </p>
+
+          {reopenServerError && (
+            <p role="alert" className="alert-error">
+              {reopenServerError}
+            </p>
+          )}
+
+          <form onSubmit={handleConfirmReopen} className="admin-form" noValidate>
+            <div className="auth-field">
+              <label htmlFor="reopen-closes-at">وقت الإغلاق الجديد (في المستقبل)</label>
+              <input
+                id="reopen-closes-at"
+                type="datetime-local"
+                value={reopenClosesAt}
+                onChange={(e) => {
+                  setReopenClosesAt(e.target.value);
+                  setReopenErrors((prev) => ({ ...prev, closesAt: '' }));
+                }}
+                disabled={reopeningOrder}
+              />
+              {reopenErrors.closesAt && (
+                <span style={{ color: 'var(--danger-text)', fontSize: '0.85rem' }}>
+                  {reopenErrors.closesAt}
+                </span>
+              )}
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="reopen-expected-at">
+                وقت الاستلام المتوقع (يجب أن يكون بعد وقت الإغلاق الجديد)
+              </label>
+              <input
+                id="reopen-expected-at"
+                type="datetime-local"
+                value={reopenExpectedAt}
+                onChange={(e) => {
+                  setReopenExpectedAt(e.target.value);
+                  setReopenErrors((prev) => ({ ...prev, expectedAt: '' }));
+                }}
+                disabled={reopeningOrder}
+              />
+              {reopenErrors.expectedAt && (
+                <span style={{ color: 'var(--danger-text)', fontSize: '0.85rem' }}>
+                  {reopenErrors.expectedAt}
+                </span>
+              )}
+            </div>
+
+            <div className="restaurant-actions">
+              <button type="submit" disabled={reopeningOrder}>
+                {reopeningOrder ? 'جاري إعادة الفتح...' : 'تأكيد إعادة فتح الطلب'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setReopenFormOpen(false)}
+                disabled={reopeningOrder}
+              >
+                إلغاء
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* مربع تأكيد مغادرة الطلب للمشارك غير المنظّم */}
+      {canLeaveOrder && confirmLeaveOpen && (
+        <section
+          className="admin-card"
+          style={{ border: '1px solid var(--danger-text)' }}
+        >
+          <h2>تأكيد مغادرة الطلب</h2>
+          <p role="alert" className="alert-error">
+            تنبيه: مغادرة هذا الطلب المفتوح ستؤدي إلى <strong>حذف سلتك بالكامل</strong>{' '}
+            وإزالة عضويتك من الطلب «{activeOrder.title}». يمكنك الانضمام مجدداً لاحقاً برمز
+            الانضمام طالما الطلب مفتوح.
+          </p>
+
+          {leaveError && (
+            <p role="alert" className="alert-error">
+              {leaveError}
+            </p>
+          )}
+
+          <div className="restaurant-actions">
+            <button
+              type="button"
+              onClick={handleConfirmLeave}
+              disabled={leavingOrder}
+            >
+              {leavingOrder ? 'جاري المغادرة...' : 'تأكيد المغادرة وحذف سلتي'}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setConfirmLeaveOpen(false)}
+              disabled={leavingOrder}
+            >
+              تراجع
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!canLeaveOrder && leaveError && (
+        <p role="alert" className="alert-error">
+          {leaveError}
+        </p>
+      )}
 
       {editSuccess && (
         <p className="alert-success" role="status">
@@ -406,8 +680,7 @@ export default function OrderDetailsPage() {
         </p>
       )}
 
-      {/* نموذج تعديل بيانات الطلب للمنظّم في حالة Open */}
-      {order.isOrganizer && isEditing && (
+      {activeOrder.isOrganizer && isEditing && (
         <section className="admin-card">
           <h2>تعديل بيانات الطلب (المطعم والمنظّم ثابتان)</h2>
 
@@ -553,109 +826,6 @@ export default function OrderDetailsPage() {
         </section>
       )}
 
-      {/* إضافة منتج إلى السلة (المهمة 16) */}
-      <section className="admin-card">
-        <h2>أضف منتجاً إلى سلتي</h2>
-        <p className="admin-hint">
-          اختر منتجاً من مطعم هذا الطلب وحدد الكمية وملاحظة اختيارية. المنتج نفسه بنفس
-          الملاحظة يُدمج في سطر واحد، والسلة والعدّاد يتحدثان بعد النجاح.
-        </p>
-
-        {order.status !== 'Open' ? (
-          <p className="alert-warning">
-            الطلب بحالة {order.status} — الإضافة متاحة فقط عندما تكون الحالة Open.
-          </p>
-        ) : (
-          <>
-            {menuError && <p role="alert" className="alert-error">{menuError}</p>}
-            {cartServerError && <p role="alert" className="alert-error">{cartServerError}</p>}
-            {cartSuccess && <p role="status" className="alert-success">{cartSuccess}</p>}
-
-            {menuLoading ? (
-              <p className="admin-hint">جاري تحميل قائمة المطعم...</p>
-            ) : menuItems.length === 0 ? (
-              <p className="admin-hint">لا توجد منتجات متاحة لإضافتها حالياً.</p>
-            ) : (
-              <form onSubmit={handleAddToCart} className="admin-form" noValidate>
-                <div className="auth-field">
-                  <label htmlFor="cart-product">المنتج</label>
-                  <select
-                    id="cart-product"
-                    value={cartProductId}
-                    onChange={(e) => {
-                      setCartProductId(e.target.value);
-                      setCartErrors((prev) => ({ ...prev, productId: '' }));
-                    }}
-                    disabled={addingToCart}
-                  >
-                    {menuItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} — {formatJod(item.priceFils)}
-                      </option>
-                    ))}
-                  </select>
-                  {cartErrors.productId && (
-                    <span style={{ color: 'var(--danger-text)', fontSize: '0.85rem' }}>
-                      {cartErrors.productId}
-                    </span>
-                  )}
-                </div>
-
-                <div className="auth-field">
-                  <label htmlFor="cart-quantity">الكمية (1–10 لكل سطر)</label>
-                  <input
-                    id="cart-quantity"
-                    type="number"
-                    min="1"
-                    max="10"
-                    step="1"
-                    value={cartQuantity}
-                    onChange={(e) => {
-                      setCartQuantity(e.target.value);
-                      setCartErrors((prev) => ({ ...prev, quantity: '' }));
-                    }}
-                    disabled={addingToCart}
-                  />
-                  {cartErrors.quantity && (
-                    <span style={{ color: 'var(--danger-text)', fontSize: '0.85rem' }}>
-                      {cartErrors.quantity}
-                    </span>
-                  )}
-                </div>
-
-                <div className="auth-field">
-                  <label htmlFor="cart-note">ملاحظة اختيارية (حتى 200 حرف)</label>
-                  <input
-                    id="cart-note"
-                    type="text"
-                    maxLength={200}
-                    value={cartNote}
-                    onChange={(e) => {
-                      setCartNote(e.target.value);
-                      setCartErrors((prev) => ({ ...prev, note: '' }));
-                    }}
-                    placeholder="مثال: بدون بصل"
-                    disabled={addingToCart}
-                  />
-                  {cartErrors.note && (
-                    <span style={{ color: 'var(--danger-text)', fontSize: '0.85rem' }}>
-                      {cartErrors.note}
-                    </span>
-                  )}
-                </div>
-
-                <div className="restaurant-actions">
-                  <button type="submit" disabled={addingToCart}>
-                    {addingToCart ? 'جاري الإضافة...' : 'إضافة إلى سلتي'}
-                  </button>
-                  <Link to={`/orders/${order.id}/cart`}>عرض سلتي</Link>
-                </div>
-              </form>
-            )}
-          </>
-        )}
-      </section>
-
       {/* بطاقة مشاركة رمز الانضمام */}
       <section className="admin-card">
         <h2>رمز الانضمام للطلب</h2>
@@ -668,7 +838,7 @@ export default function OrderDetailsPage() {
             ref={codeInputRef}
             type="text"
             readOnly
-            value={order.joinCode || ''}
+            value={activeOrder.joinCode || ''}
             onFocus={(e) => e.target.select()}
             aria-label="رمز الانضمام"
             style={{
@@ -697,41 +867,46 @@ export default function OrderDetailsPage() {
         <ul className="admin-list">
           <li className="restaurant-item">
             <strong>دورك في الطلب:</strong>{' '}
-            {order.isOrganizer ? 'منظّم الطلب' : 'مشارك'}
+            {activeOrder.isOrganizer
+              ? 'منظّم الطلب (لا يمكن للمنظّم مغادرة الطلب؛ يمكنه إلغاؤه)'
+              : 'مشارك'}
           </li>
           <li className="restaurant-item">
-            <strong>مكان الاستلام:</strong> {order.pickupLocation}
+            <strong>مكان الاستلام:</strong> {activeOrder.pickupLocation}
           </li>
           <li className="restaurant-item">
-            <strong>وقت الإغلاق:</strong> {formatDateTime(order.closesAt)}
+            <strong>وقت الإغلاق:</strong> {formatDateTime(activeOrder.closesAt)}{' '}
+            {activeOrder.status === 'Open' && (
+              <span className="admin-hint">({remainingText})</span>
+            )}
           </li>
           <li className="restaurant-item">
-            <strong>وقت الاستلام المتوقع:</strong> {formatDateTime(order.expectedAt)}
+            <strong>وقت الاستلام المتوقع:</strong> {formatDateTime(activeOrder.expectedAt)}
           </li>
           <li className="restaurant-item">
-            <strong>رسوم التوصيل:</strong> {formatJod(order.deliveryFeeFils)}
+            <strong>رسوم التوصيل:</strong> {formatJod(activeOrder.deliveryFeeFils)}
           </li>
           <li className="restaurant-item">
-            <strong>إجمالي المشاركين في الجروب:</strong> {order.memberCount}
+            <strong>إجمالي المشاركين في الجروب:</strong> {activeOrder.memberCount}
           </li>
           <li className="restaurant-item">
             <strong>عدد أصحاب السلال غير الفارغة (الذين أضافوا منتجات):</strong>{' '}
-            {order.orderingMemberCount}
+            {activeOrder.orderingMemberCount}
           </li>
           <li className="restaurant-item">
-            <strong>عدد القطع في سلتي:</strong> {order.myQuantity}
+            <strong>عدد القطع في سلتي:</strong> {activeOrder.myQuantity}
           </li>
-          {order.note && (
+          {activeOrder.note && (
             <li className="restaurant-item">
-              <strong>ملاحظة:</strong> {order.note}
+              <strong>ملاحظة:</strong> {activeOrder.note}
             </li>
           )}
         </ul>
 
         <div className="restaurant-actions">
-          <Link to={`/orders/${order.id}/cart`}>سلتي لهذا الطلب</Link>
-          {order.isOrganizer && (
-            <Link to={`/orders/${order.id}/summary`}>ملخص المنظّم</Link>
+          <Link to={`/orders/${activeOrder.id}/cart`}>سلتي لهذا الطلب</Link>
+          {activeOrder.isOrganizer && (
+            <Link to={`/orders/${activeOrder.id}/summary`}>ملخص المنظّم</Link>
           )}
         </div>
       </section>
@@ -740,7 +915,7 @@ export default function OrderDetailsPage() {
       <section className="admin-card">
         <h2>
           المشاركون ({members.length}) — أصحاب السلال غير الفارغة:{' '}
-          {order.orderingMemberCount}
+          {activeOrder.orderingMemberCount}
         </h2>
 
         {members.length === 0 ? (
@@ -757,7 +932,7 @@ export default function OrderDetailsPage() {
                     </span>
                   </div>
                   <span className={member.hasItems ? 'badge-open' : 'badge-closed'}>
-                    {member.hasItems ? 'لديه عناصر في السلة' : 'سلة فارغة'}
+                    {member.hasItems ? 'لديه منتجات في السلة' : 'سلة فارغة'}
                   </span>
                 </div>
                 <p className="admin-hint" style={{ margin: '4px 0 0 0' }}>

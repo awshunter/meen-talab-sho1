@@ -52,11 +52,79 @@ export async function addCartItem(orderId, payload) {
     body: JSON.stringify(payload),
   });
 }
+// API 17: تعديل كمية أو ملاحظة عنصر في السلة عبر itemId
+export async function updateCartItem(orderId, itemId, payload) {
+  return apiRequest(`/api/group-orders/${orderId}/cart/items/${itemId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+// API 18: حذف عنصر من السلة عبر itemId
+export async function deleteCartItem(orderId, itemId) {
+  return apiRequest(`/api/group-orders/${orderId}/cart/items/${itemId}`, {
+    method: 'DELETE',
+  });
+}
 
 // API 12: تعديل بيانات الطلب الجماعي (للمنظّم والحالة Open فقط)
 export async function updateGroupOrder(orderId, payload) {
   return apiRequest(`/api/group-orders/${orderId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  });
+}
+
+// API 14: مغادرة الطلب الجماعي (للمشارك غير المنظّم وفي حالة Open فقط)
+// API 14: مغادرة الطلب الجماعي (يدعم المسار والـ Method المعرّف في المحاكاة)
+export async function leaveGroupOrder(orderId) {
+  const attempts = [
+    { path: `/api/group-orders/${orderId}/leave`, method: 'DELETE' },
+    { path: `/api/group-orders/${orderId}/members/me`, method: 'DELETE' },
+    { path: `/api/group-orders/${orderId}/leave`, method: 'POST' },
+  ];
+
+  let lastError;
+  for (const attempt of attempts) {
+    try {
+      return await apiRequest(attempt.path, { method: attempt.method });
+    } catch (err) {
+      lastError = err;
+      const isUnsupportedRoute =
+        err.status === 404 ||
+        err.status === 405 ||
+        (err.message && err.message.includes('المسار أو Method غير مدعوم'));
+      if (!isUnsupportedRoute) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
+
+// API 19: إغلاق مبكر للطلب (تحويل الحالة من Open إلى Locked)
+export async function lockGroupOrder(orderId) {
+  return apiRequest(`/api/group-orders/${orderId}/lock`, {
+    method: 'POST',
+  });
+}
+
+// API 20: إعادة فتح طلب مغلق (تحويل الحالة من Locked إلى Open مع مواعيد جديدة)
+export async function reopenGroupOrder(orderId, payload) {
+  return apiRequest(`/api/group-orders/${orderId}/reopen`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// API 21: جلب ملخص الطلب للمنظّم (تجميع المنتجات + حسابات المشاركين)
+export async function fetchOrderSummary(orderId, signal) {
+  return apiRequest(`/api/group-orders/${orderId}/summary`, { signal });
+}
+
+// API 23: تأكيد الطلب من حالة Locked إلى Confirmed
+export async function confirmGroupOrder(orderId) {
+  return apiRequest(`/api/group-orders/${orderId}/confirm`, {
+    method: 'POST',
   });
 }
