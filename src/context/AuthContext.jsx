@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { loginUser, fetchCurrentUser, logoutUser } from '../services/authService';
 
 export const AuthContext = createContext(null);
@@ -9,36 +9,51 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [authError, setAuthError] = useState('');
 
-  useEffect(() => {
-    const verifySession = async () => {
-      const savedToken = sessionStorage.getItem(TOKEN_KEY);
-      
-      if (!savedToken) {
-        setUser(null);
-        setToken(null);
-        setIsCheckingAuth(false);
-        return;
-      }
+  const verifySession = useCallback(async () => {
+    const savedToken = sessionStorage.getItem(TOKEN_KEY);
 
-      try {
-        const data = await fetchCurrentUser(savedToken);
-        const currentUser = data.user || data;
-        setUser(currentUser);
-        setToken(savedToken);
-      } catch (err) {
-        
-       
+    if (!savedToken) {
+      setUser(null);
+      setToken(null);
+      setAuthError('');
+      setIsCheckingAuth(false);
+      return;
+    }
+
+    setIsCheckingAuth(true);
+    setAuthError('');
+
+    try {
+      const data = await fetchCurrentUser(savedToken);
+      const currentUser = data?.user || data?.data?.user || data;
+      setUser(currentUser);
+      setToken(savedToken);
+    } catch (err) {
+      const isUnauthorized =
+        err?.status === 401 || err?.code === 'UNAUTHORIZED';
+
+      if (isUnauthorized) {
         sessionStorage.removeItem(TOKEN_KEY);
         setUser(null);
         setToken(null);
-      } finally {
-        setIsCheckingAuth(false);
+        setAuthError('');
+      } else {
+        // مثل 503 أو خطأ شبكة مؤقت: نُبقي الجلسة ونعرض خطأ مع إمكانية إعادة المحاولة
+        setToken(savedToken);
+        setAuthError(
+          err?.message || 'تعذّر التحقق من الجلسة مؤقتاً. حاول مرة أخرى.'
+        );
       }
-    };
-
-    verifySession();
+    } finally {
+      setIsCheckingAuth(false);
+    }
   }, []);
+
+  useEffect(() => {
+    verifySession();
+  }, [verifySession]);
 
   const login = async (email, password) => {
     const data = await loginUser({ email, password });
@@ -48,24 +63,27 @@ export function AuthProvider({ children }) {
     sessionStorage.setItem(TOKEN_KEY, receivedToken);
     setToken(receivedToken);
     setUser(receivedUser);
+    setAuthError('');
 
     return receivedUser;
   };
 
   const logout = async () => {
     const currentToken = sessionStorage.getItem(TOKEN_KEY) || token;
-    let logoutWaring = "";
+    let logoutWarning = '';
 
-   try {
+    try {
       if (currentToken) {
         await logoutUser(currentToken);
       }
     } catch {
-      logoutWarning = 'تم تسجيل الخروج محلياً، لكن تعذّر إلغاء الجلسة على السيرفر.';
+      logoutWarning =
+        'تم تسجيل الخروج محلياً، لكن تعذّر إلغاء الجلسة على السيرفر.';
     } finally {
       sessionStorage.removeItem(TOKEN_KEY);
       setToken(null);
       setUser(null);
+      setAuthError('');
     }
 
     return { logoutWarning };
@@ -76,6 +94,8 @@ export function AuthProvider({ children }) {
     token,
     isAuthenticated: Boolean(user && token),
     isCheckingAuth,
+    authError,
+    retryAuth: verifySession,
     login,
     logout,
   };

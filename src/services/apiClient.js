@@ -10,13 +10,30 @@ export async function apiRequest(url, options = {}) {
   };
 
   const response = await fetch(url, { ...options, headers });
-  const result = await response.json().catch(() => ({}));
+  const rawText = await response.text().catch(() => '');
+
+  let result = {};
+  if (rawText) {
+    try {
+      result = JSON.parse(rawText);
+    } catch {
+      result = {};
+    }
+  }
 
   if (!response.ok) {
-    const error = new Error(result.error?.message || 'حدث خطأ في الطلب');
+    const apiMessage =
+      result?.error?.message ||
+      (typeof result?.error === 'string' ? result.error : '') ||
+      result?.message ||
+      (response.status === 503
+        ? 'الخدمة غير متاحة مؤقتاً (503). يُرجى إعادة المحاولة.'
+        : `حدث خطأ في الطلب (${response.status})`);
+
+    const error = new Error(apiMessage);
     error.status = response.status;
-    error.code = result.error?.code;
-    error.fields = result.error?.fields;
+    error.code = result?.error?.code || result?.code;
+    error.fields = result?.error?.fields || result?.fields;
     throw error;
   }
 

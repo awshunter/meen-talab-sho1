@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { joinGroupOrder } from '../services/orderService';
@@ -12,6 +12,12 @@ export default function JoinOrderPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const codeInputRef = useRef(null);
+
+  useEffect(() => {
+    codeInputRef.current?.focus();
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -19,6 +25,7 @@ export default function JoinOrderPage() {
     const cleanedCode = joinCode.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(cleanedCode)) {
       setError('يرجى إدخال رمز انضمام صالح مكوّن من 6 أحرف أو أرقام.');
+      codeInputRef.current?.focus();
       return;
     }
 
@@ -67,6 +74,7 @@ export default function JoinOrderPage() {
           <div className="auth-field">
             <label htmlFor="join-code">رمز الانضمام</label>
             <input
+              ref={codeInputRef}
               id="join-code"
               type="text"
               maxLength={6}

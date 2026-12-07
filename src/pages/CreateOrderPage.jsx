@@ -1,11 +1,20 @@
-import React, { useEffect, useReducer, useState } from 'react';
+import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { fetchRestaurants } from '../services/restaurantService';
 import { createGroupOrder } from '../services/orderService';
 import '../styles/admin.css';
 
-// دالة مساعدة لتوليد وقت افتراضي بصيغة datetime-local
+const FIELD_ORDER = [
+  'restaurantId',
+  'title',
+  'closesAt',
+  'expectedAt',
+  'pickupLocation',
+  'deliveryFeeJod',
+  'note',
+];
+
 function toLocalDateTimeInput(offsetMinutes) {
   const date = new Date(Date.now() + offsetMinutes * 60 * 1000);
   const pad = (n) => String(n).padStart(2, '0');
@@ -19,8 +28,8 @@ function createInitialState(defaultRestaurantId = '') {
     values: {
       restaurantId: defaultRestaurantId,
       title: '',
-      closesAt: toLocalDateTimeInput(60),   // بعد ساعة
-      expectedAt: toLocalDateTimeInput(120), // بعد ساعتين
+      closesAt: toLocalDateTimeInput(60),
+      expectedAt: toLocalDateTimeInput(120),
       pickupLocation: '',
       deliveryFeeJod: '0',
       note: '',
@@ -74,6 +83,8 @@ export default function CreateOrderPage() {
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(true);
   const [loadError, setLoadError] = useState('');
+
+  const fieldRefs = useRef({});
 
   const [state, dispatch] = useReducer(
     formReducer,
@@ -172,6 +183,10 @@ export default function CreateOrderPage() {
     const validationErrors = validate(state.values);
     if (Object.keys(validationErrors).length > 0) {
       dispatch({ type: 'SET_ERRORS', errors: validationErrors });
+      const firstInvalidField = FIELD_ORDER.find((field) => validationErrors[field]);
+      if (firstInvalidField && fieldRefs.current[firstInvalidField]) {
+        fieldRefs.current[firstInvalidField].focus();
+      }
       return;
     }
 
@@ -224,6 +239,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-restaurant">المطعم</label>
             <select
+              ref={(el) => { fieldRefs.current.restaurantId = el; }}
               id="order-restaurant"
               value={values.restaurantId}
               onChange={(e) =>
@@ -244,6 +260,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-title">عنوان الطلب</label>
             <input
+              ref={(el) => { fieldRefs.current.title = el; }}
               id="order-title"
               type="text"
               placeholder="مثال: غداء فريق التطوير"
@@ -259,6 +276,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-closes">وقت الإغلاق</label>
             <input
+              ref={(el) => { fieldRefs.current.closesAt = el; }}
               id="order-closes"
               type="datetime-local"
               value={values.closesAt}
@@ -273,6 +291,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-expected">وقت الاستلام المتوقع</label>
             <input
+              ref={(el) => { fieldRefs.current.expectedAt = el; }}
               id="order-expected"
               type="datetime-local"
               value={values.expectedAt}
@@ -287,6 +306,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-pickup">مكان الاستلام</label>
             <input
+              ref={(el) => { fieldRefs.current.pickupLocation = el; }}
               id="order-pickup"
               type="text"
               placeholder="مثال: مكتب الاستقبال - الطابق الثالث"
@@ -302,6 +322,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-fee">رسوم التوصيل (بالدينار، حتى 3 منازل عشرية)</label>
             <input
+              ref={(el) => { fieldRefs.current.deliveryFeeJod = el; }}
               id="order-fee"
               type="number"
               min="0"
@@ -318,6 +339,7 @@ export default function CreateOrderPage() {
           <div className="auth-field">
             <label htmlFor="order-note">ملاحظة (اختياري)</label>
             <textarea
+              ref={(el) => { fieldRefs.current.note = el; }}
               id="order-note"
               rows={3}
               placeholder="أي ملاحظات للمشاركين..."
