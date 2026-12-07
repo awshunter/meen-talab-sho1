@@ -1,0 +1,901 @@
+{
+  "schemaVersion": 1,
+  "users": [
+    {
+      "id": "u1",
+      "name": "عمر",
+      "email": "omar@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u2",
+      "name": "سارة",
+      "email": "sara@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u3",
+      "name": "ليث",
+      "email": "laith@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u4",
+      "name": "محمود",
+      "email": "mahmoud@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u5",
+      "name": "نور",
+      "email": "noor@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u6",
+      "name": "رنا",
+      "email": "rana@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u7",
+      "name": "هدى",
+      "email": "huda@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u8",
+      "name": "أحمد",
+      "email": "ahmad@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u9",
+      "name": "خالد",
+      "email": "khaled@example.test",
+      "password": "Demo123!",
+      "role": "member"
+    },
+    {
+      "id": "u-admin",
+      "name": "أدمن النظام",
+      "email": "admin@example.test",
+      "password": "Demo123!",
+      "role": "admin"
+    }
+  ],
+  "sessions": [],
+  "restaurants": [
+    {
+      "id": "r1",
+      "name": "مطبخ المكتب",
+      "category": "وجبات عربية",
+      "description": "أرز ووجبات يومية",
+      "isOpen": true
+    },
+    {
+      "id": "r2",
+      "name": "برغر بريك",
+      "category": "برغر",
+      "description": "برغر وسناكات",
+      "isOpen": true
+    },
+    {
+      "id": "r3",
+      "name": "قهوة الفريق",
+      "category": "قهوة وفطور",
+      "description": "فطور وقهوة",
+      "isOpen": false
+    },
+    {
+      "id": "r-c7e5bfd8-0279-4b10-bacc-80a02e984f9e",
+      "name": "حمص و فلافل",
+      "category": "وجبه عربية",
+      "description": "حمص و فلافل و فول و مسبحة",
+      "isOpen": false
+    }
+  ],
+  "menuItems": [
+    {
+      "id": "m1",
+      "restaurantId": "r1",
+      "name": "وجبة دجاج",
+      "category": "وجبات",
+      "priceFils": 4500,
+      "available": true
+    },
+    {
+      "id": "m2",
+      "restaurantId": "r1",
+      "name": "سلطة",
+      "category": "مقبلات",
+      "priceFils": 1500,
+      "available": true
+    },
+    {
+      "id": "m3",
+      "restaurantId": "r1",
+      "name": "مياه",
+      "category": "مشروبات",
+      "priceFils": 500,
+      "available": true
+    },
+    {
+      "id": "m4",
+      "restaurantId": "r1",
+      "name": "وجبة لحم",
+      "category": "وجبات",
+      "priceFils": 6500,
+      "available": false
+    },
+    {
+      "id": "m5",
+      "restaurantId": "r2",
+      "name": "برغر لحم",
+      "category": "برغر",
+      "priceFils": 4000,
+      "available": true
+    },
+    {
+      "id": "m6",
+      "restaurantId": "r2",
+      "name": "برغر دجاج",
+      "category": "برغر",
+      "priceFils": 3500,
+      "available": true
+    },
+    {
+      "id": "m7",
+      "restaurantId": "r2",
+      "name": "بطاطا",
+      "category": "إضافات",
+      "priceFils": 1250,
+      "available": true
+    },
+    {
+      "id": "m8",
+      "restaurantId": "r2",
+      "name": "عصير",
+      "category": "مشروبات",
+      "priceFils": 750,
+      "available": true
+    },
+    {
+      "id": "m9",
+      "restaurantId": "r3",
+      "name": "قهوة",
+      "category": "مشروبات",
+      "priceFils": 1750,
+      "available": true
+    },
+    {
+      "id": "m10",
+      "restaurantId": "r3",
+      "name": "لاتيه",
+      "category": "مشروبات",
+      "priceFils": 2500,
+      "available": true
+    },
+    {
+      "id": "m11",
+      "restaurantId": "r3",
+      "name": "كرواسون",
+      "category": "فطور",
+      "priceFils": 2000,
+      "available": true
+    },
+    {
+      "id": "m12",
+      "restaurantId": "r3",
+      "name": "ساندويش جبنة",
+      "category": "فطور",
+      "priceFils": 2250,
+      "available": true
+    },
+    {
+      "id": "m-46e15a6c-dea1-4f88-9d6d-c323bf7fb78d",
+      "restaurantId": "r-c7e5bfd8-0279-4b10-bacc-80a02e984f9e",
+      "name": "فلافل",
+      "category": "حبات فلافل",
+      "priceFils": 500,
+      "available": true
+    },
+    {
+      "id": "m-bddd8b49-4d74-4571-b8e3-6e176acffcf4",
+      "restaurantId": "r-c7e5bfd8-0279-4b10-bacc-80a02e984f9e",
+      "name": "حمص",
+      "category": "علبة حمص",
+      "priceFils": 1000,
+      "available": true
+    }
+  ],
+  "orders": [
+    {
+      "id": "o-demo",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "جروب الغداء — خمسة أشخاص",
+      "joinCode": "TEAM01",
+      "status": "Locked",
+      "closesAt": "2026-11-20T10:11:00.618Z",
+      "expectedAt": "2026-11-20T11:11:00.618Z",
+      "pickupLocation": "مكتب الاستقبال",
+      "deliveryFeeFils": 1000,
+      "note": "بيانات تدريبية فقط",
+      "createdAt": "2026-11-20T09:01:00.618Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-11-20T09:01:00.618Z"
+        },
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-20T09:02:40.618Z"
+        },
+        {
+          "userId": "u4",
+          "joinedAt": "2026-11-20T09:04:20.618Z"
+        },
+        {
+          "userId": "u5",
+          "joinedAt": "2026-11-20T09:06:00.618Z"
+        },
+        {
+          "userId": "u6",
+          "joinedAt": "2026-11-20T09:07:40.618Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-demo",
+          "userId": "u2",
+          "productId": "m1",
+          "quantity": 1,
+          "note": "بدون مخلل"
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-burger",
+      "organizerId": "u3",
+      "restaurantId": "r2",
+      "title": "جروب البرغر — أربعة أشخاص",
+      "joinCode": "TEAM02",
+      "status": "Locked",
+      "closesAt": "2026-11-20T10:41:00.618Z",
+      "expectedAt": "2026-11-20T11:41:00.618Z",
+      "pickupLocation": "غرفة الاجتماعات",
+      "deliveryFeeFils": 2000,
+      "note": "طلب مستقل تمامًا عن جروب الغداء",
+      "createdAt": "2026-11-20T09:02:40.618Z",
+      "members": [
+        {
+          "userId": "u3",
+          "joinedAt": "2026-11-20T09:02:40.618Z"
+        },
+        {
+          "userId": "u7",
+          "joinedAt": "2026-11-20T09:04:20.618Z"
+        },
+        {
+          "userId": "u8",
+          "joinedAt": "2026-11-20T09:06:00.618Z"
+        },
+        {
+          "userId": "u9",
+          "joinedAt": "2026-11-20T09:07:40.618Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-burger-3",
+          "userId": "u3",
+          "productId": "m5",
+          "quantity": 1,
+          "note": ""
+        },
+        {
+          "id": "ci-burger-7",
+          "userId": "u7",
+          "productId": "m5",
+          "quantity": 1,
+          "note": ""
+        },
+        {
+          "id": "ci-burger-8",
+          "userId": "u8",
+          "productId": "m5",
+          "quantity": 1,
+          "note": ""
+        },
+        {
+          "id": "ci-burger-9",
+          "userId": "u9",
+          "productId": "m5",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-acbc29fc-a3d2-4f42-a707-cdce921f28a0",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "سشيشسي",
+      "pickupLocation": "جاوا",
+      "note": "سشيشسي",
+      "closesAt": "2026-11-24T15:13:00.000Z",
+      "expectedAt": "2026-11-24T16:13:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "A12FC4",
+      "status": "Locked",
+      "createdAt": "2026-11-24T14:14:59.708Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-24T14:14:59.708Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-662a2e7f-c70a-48d0-b581-3cc0673572b8",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "وجبة دجاج",
+      "pickupLocation": "جاوا",
+      "note": "",
+      "closesAt": "2026-11-24T15:15:00.000Z",
+      "expectedAt": "2026-11-24T16:15:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "3572AD",
+      "status": "Locked",
+      "createdAt": "2026-11-24T14:15:25.214Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-24T14:15:25.214Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-8694048e-cca1-4c3d-8bb4-19ccdd0899dd",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "غداء فريق التطوير",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "التجمع عند الاستقبال",
+      "closesAt": "2026-11-24T15:15:00.000Z",
+      "expectedAt": "2026-11-24T16:15:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "28DC48",
+      "status": "Locked",
+      "createdAt": "2026-11-24T14:16:56.038Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-24T14:16:56.038Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-d107d435-e370-4761-a150-2396b243a7a1",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "وجبة دجاج",
+      "pickupLocation": "جاوا",
+      "note": "",
+      "closesAt": "2026-11-28T11:08:00.000Z",
+      "expectedAt": "2026-11-28T12:08:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "36029F",
+      "status": "Locked",
+      "createdAt": "2026-11-28T10:08:55.824Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-28T10:08:55.824Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-d148e8ac-1efb-4f3e-943a-2ca1a9ec430d",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "وجبة دجاج",
+      "pickupLocation": "جاوا",
+      "note": "",
+      "closesAt": "2026-11-28T11:12:00.000Z",
+      "expectedAt": "2026-11-28T12:12:00.000Z",
+      "deliveryFeeFils": 2000,
+      "joinCode": "5B60E3",
+      "status": "Locked",
+      "createdAt": "2026-11-28T10:12:50.115Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-11-28T10:12:50.115Z"
+        },
+        {
+          "userId": "u1",
+          "joinedAt": "2026-11-28T10:13:30.291Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-5fc98676-6b8c-480a-855f-8c5f2ac41c28",
+      "organizerId": "u2",
+      "restaurantId": "r2",
+      "title": "وجبة دجاج",
+      "pickupLocation": "جاوا",
+      "note": "asdasf",
+      "closesAt": "2026-12-02T14:26:00.000Z",
+      "expectedAt": "2026-12-02T15:26:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "19B83F",
+      "status": "Locked",
+      "createdAt": "2026-12-02T13:26:46.797Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-12-02T13:26:46.797Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-1510692d-3d3c-4259-9ffa-39d154046e02",
+      "organizerId": "u2",
+      "restaurantId": "r2",
+      "title": "سشيشسي",
+      "pickupLocation": "جاوا",
+      "note": "شسي",
+      "closesAt": "2026-12-02T15:02:00.000Z",
+      "expectedAt": "2026-12-02T16:02:00.000Z",
+      "deliveryFeeFils": 2000,
+      "joinCode": "58F15C",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:03:07.927Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-12-02T14:03:07.927Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-884a1eaf-5063-4612-b18d-e4605594e3fe",
+          "userId": "u2",
+          "productId": "m5",
+          "quantity": 2,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-d3de643f-d4a5-4e0b-8c8b-580f94a1beab",
+      "organizerId": "u2",
+      "restaurantId": "r1",
+      "title": "غداء فريق التطوير",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "شسيسش",
+      "closesAt": "2026-12-02T15:05:00.000Z",
+      "expectedAt": "2026-12-02T16:05:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "C6D4DA",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:05:21.489Z",
+      "members": [
+        {
+          "userId": "u2",
+          "joinedAt": "2026-12-02T14:05:21.489Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-5449f9cf-a9ae-4527-96a0-8cf4a06ef610",
+      "organizerId": "u1",
+      "restaurantId": "r2",
+      "title": "جاوا",
+      "pickupLocation": "جاوا",
+      "note": "شسيشسي",
+      "closesAt": "2026-12-02T15:18:00.000Z",
+      "expectedAt": "2026-12-02T16:18:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "4E2186",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:18:58.425Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:18:58.425Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-c3f8c5fc-d0a9-4faf-936b-67505505becc",
+          "userId": "u1",
+          "productId": "m5",
+          "quantity": 1,
+          "note": "شسيشلششس"
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-59457419-6e5f-4ac9-9f52-237bbf1cd023",
+      "organizerId": "u1",
+      "restaurantId": "r2",
+      "title": "جاوا",
+      "pickupLocation": "جاوا",
+      "note": "ششصثضلش",
+      "closesAt": "2026-12-02T15:22:00.000Z",
+      "expectedAt": "2026-12-02T16:22:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "6DFCB6",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:22:42.594Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:22:42.594Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-0456c6c7-b55f-4db2-b7cf-03e8ed432900",
+          "userId": "u1",
+          "productId": "m5",
+          "quantity": 1,
+          "note": "شسي"
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-f0f2aa4b-a432-483c-b491-b035198207bf",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "ضثضصق",
+      "closesAt": "2026-12-02T15:29:00.000Z",
+      "expectedAt": "2026-12-02T16:29:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "AE2111",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:30:08.846Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:30:08.846Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-ba1df8d0-f8ce-4334-ae49-e6a7ae2c51a2",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": "ضصث1ض2"
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-8395669f-c23a-4ba7-ba55-01c74dd32af7",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "ضصثضصقضصق",
+      "closesAt": "2026-12-02T15:31:00.000Z",
+      "expectedAt": "2026-12-02T16:31:00.000Z",
+      "deliveryFeeFils": 2000,
+      "joinCode": "5EE849",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:32:14.877Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:32:14.877Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-83d8e057-11fb-4c73-a1b5-1a825393c137",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-780d9180-fab9-4599-ad85-95e95f74abb8",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "ضصضضض",
+      "closesAt": "2026-12-02T15:40:00.000Z",
+      "expectedAt": "2026-12-02T16:40:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "5765B0",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:41:11.972Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:41:11.972Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-911ec20b-b417-4727-b383-329d91d4aa83",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-65ba6496-f7b2-4daf-b7d6-ceb80de04ede",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "",
+      "closesAt": "2026-12-02T15:42:00.000Z",
+      "expectedAt": "2026-12-02T16:42:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "8B1273",
+      "status": "Locked",
+      "createdAt": "2026-12-02T14:42:45.474Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-02T14:42:45.474Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-3b42af50-4abe-4623-bf0f-739de741ae31",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-543683fc-4e62-4139-86be-8d6461306298",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "",
+      "closesAt": "2026-12-03T15:02:00.000Z",
+      "expectedAt": "2026-12-03T15:22:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "FCA9BB",
+      "status": "Locked",
+      "createdAt": "2026-12-03T13:22:22.074Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-03T13:22:22.074Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-023a40c0-fa94-4ae1-8d4a-28d104d69546",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "",
+      "closesAt": "2026-12-03T15:19:00.000Z",
+      "expectedAt": "2026-12-03T16:43:00.000Z",
+      "deliveryFeeFils": 0,
+      "joinCode": "23CCF9",
+      "status": "Locked",
+      "createdAt": "2026-12-03T14:44:04.313Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-03T14:44:04.313Z"
+        }
+      ],
+      "cartItems": [],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-425d7118-1560-412a-8544-409761dba3a6",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "",
+      "closesAt": "2026-12-03T15:50:00.000Z",
+      "expectedAt": "2026-12-03T16:50:00.000Z",
+      "deliveryFeeFils": 2000,
+      "joinCode": "57D165",
+      "status": "Cancelled",
+      "createdAt": "2026-12-03T14:50:27.121Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-03T14:50:27.121Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-76f57dac-ebf5-4545-952a-92f83ebfc17c",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [],
+      "confirmedSnapshot": null
+    },
+    {
+      "id": "o-b9a1923c-4d52-4704-b1dc-55f22247d312",
+      "organizerId": "u1",
+      "restaurantId": "r1",
+      "title": "غذاء فريق",
+      "pickupLocation": "مكتب الاستقبال",
+      "note": "",
+      "closesAt": "2026-12-05T21:22:00.000Z",
+      "expectedAt": "2026-12-05T22:41:00.000Z",
+      "deliveryFeeFils": 1000,
+      "joinCode": "3329ED",
+      "status": "Delivered",
+      "createdAt": "2026-12-05T20:42:04.510Z",
+      "members": [
+        {
+          "userId": "u1",
+          "joinedAt": "2026-12-05T20:42:04.510Z"
+        },
+        {
+          "userId": "u2",
+          "joinedAt": "2026-12-05T20:42:22.606Z"
+        }
+      ],
+      "cartItems": [
+        {
+          "id": "ci-f285a1f5-eb9e-4a2a-b562-9c57a5397ec3",
+          "userId": "u1",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        },
+        {
+          "id": "ci-174ea46a-7f35-4187-b1f0-0138b15376a3",
+          "userId": "u2",
+          "productId": "m1",
+          "quantity": 1,
+          "note": ""
+        }
+      ],
+      "payments": [
+        {
+          "userId": "u1",
+          "paid": true,
+          "paidAt": "2026-12-05T21:02:20.325Z"
+        },
+        {
+          "userId": "u2",
+          "paid": true,
+          "paidAt": "2026-12-05T21:05:47.427Z"
+        }
+      ],
+      "confirmedSnapshot": {
+        "bills": [
+          {
+            "userId": "u1",
+            "name": "عمر",
+            "items": [
+              {
+                "id": "ci-f285a1f5-eb9e-4a2a-b562-9c57a5397ec3",
+                "userId": "u1",
+                "productId": "m1",
+                "quantity": 1,
+                "note": "",
+                "name": "وجبة دجاج",
+                "unitPriceFils": 4500,
+                "lineTotalFils": 4500
+              }
+            ],
+            "foodTotalFils": 4500,
+            "deliveryShareFils": 500,
+            "totalFils": 5000
+          },
+          {
+            "userId": "u2",
+            "name": "سارة",
+            "items": [
+              {
+                "id": "ci-174ea46a-7f35-4187-b1f0-0138b15376a3",
+                "userId": "u2",
+                "productId": "m1",
+                "quantity": 1,
+                "note": "",
+                "name": "وجبة دجاج",
+                "unitPriceFils": 4500,
+                "lineTotalFils": 4500
+              }
+            ],
+            "foodTotalFils": 4500,
+            "deliveryShareFils": 500,
+            "totalFils": 5000
+          }
+        ],
+        "items": [
+          {
+            "productId": "m1",
+            "name": "وجبة دجاج",
+            "note": "",
+            "quantity": 2,
+            "unitPriceFils": 4500,
+            "lineTotalFils": 9000
+          }
+        ],
+        "participantCount": 2,
+        "orderingMemberCount": 2,
+        "foodTotalFils": 9000,
+        "deliveryFeeFils": 1000,
+        "totalFils": 10000
+      }
+    }
+  ]
+}
